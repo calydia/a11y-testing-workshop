@@ -158,22 +158,23 @@ test('submissions and switches neither send nor persist form values', async ({ p
 });
 
 for (const theme of ['light', 'dark']) {
-  test(`all stages and failed states pass axe in ${theme}; deliberate usability defects are asserted separately`, async ({ page }) => {
-    await page.evaluate((theme) => {
-      document.documentElement.classList.remove('light', 'dark');
-      document.documentElement.classList.add(theme);
-    }, theme);
-    for (let stage = 1; stage <= 6; stage++) {
-      await selectStage(page, stage);
-      // No exclusions: placeholders provide fallback names to axe, but are still
-      // intentionally inadequate visible labels. No automated rule proves usability.
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await email(page).fill('learner@example.com');
-      await password(page).fill('short');
-      await submit(page).click();
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await page.getByRole('button', { name: 'Reset form', exact: true }).click();
-    }
+  test.describe(() => {
+    test.use({ colorScheme: theme });
+
+    test(`all stages and failed states pass axe in ${theme}; deliberate usability defects are asserted separately`, async ({ page }) => {
+      await expect(page.locator('html')).toHaveClass(theme);
+      for (let stage = 1; stage <= 6; stage++) {
+        await selectStage(page, stage);
+        // No exclusions: placeholders provide fallback names to axe, but are still
+        // intentionally inadequate visible labels. No automated rule proves usability.
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await email(page).fill('learner@example.com');
+        await password(page).fill('short');
+        await submit(page).click();
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await page.getByRole('button', { name: 'Reset form', exact: true }).click();
+      }
+    });
   });
 }
 
